@@ -4,6 +4,16 @@ import { cookies } from "next/headers";
 export interface SessionData {
   userId?: number;
   isAdmin?: boolean;
+  /** Signup waiting for its email OTP. The account is created only after the code is verified. */
+  pendingSignup?: {
+    name: string;
+    email: string;
+    passwordHash: string;
+    otpHash: string;
+    expiresAt: number;
+    sentAt: number;
+    attempts: number;
+  };
 }
 
 export const sessionOptions: SessionOptions = {
