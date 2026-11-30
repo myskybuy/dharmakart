@@ -34,6 +34,7 @@ export default function AuthPanel({
   const [otpPending, setOtpPending] = useState(false);
   const [otpEmail, setOtpEmail] = useState("");
   const [otpValue, setOtpValue] = useState("");
+  const [otpPurpose, setOtpPurpose] = useState<"login" | "signup">("login");
 
   function switchTab(next: "login" | "signup") {
     setTab(next);
@@ -54,6 +55,7 @@ export default function AuthPanel({
       });
       const data = await res.json();
       if (data.success && data.otpRequired) {
+        setOtpPurpose("login");
         setOtpEmail(data.email || loginEmail);
         setOtpValue("");
         setOtpPending(true);
@@ -86,7 +88,13 @@ export default function AuthPanel({
         body: JSON.stringify({ name: signupName, email: signupEmail, password: signupPassword }),
       });
       const data = await res.json();
-      if (data.success && data.user) onSuccess(data.user);
+      if (data.success && data.otpRequired) {
+        setOtpPurpose("signup");
+        setOtpEmail(data.email || signupEmail);
+        setOtpValue("");
+        setOtpPending(true);
+        setInfo(`We've sent a 6-digit OTP to ${data.email || signupEmail}.`);
+      } else if (data.success && data.user) onSuccess(data.user);
       else setError(data.error || "Sign up failed");
     } catch {
       setError("Something went wrong. Please try again.");
@@ -104,7 +112,7 @@ export default function AuthPanel({
       const res = await fetch("/api/auth/verify-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: otpEmail, otp: otpValue }),
+        body: JSON.stringify({ email: otpEmail, otp: otpValue, purpose: otpPurpose }),
       });
       const data = await res.json();
       if (data.success && data.user) onSuccess(data.user);
@@ -124,7 +132,7 @@ export default function AuthPanel({
       const res = await fetch("/api/auth/resend-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: otpEmail }),
+        body: JSON.stringify({ email: otpEmail, purpose: otpPurpose }),
       });
       const data = await res.json();
       if (data.success) setInfo(`A new OTP has been sent to ${otpEmail}.`);
@@ -147,7 +155,9 @@ export default function AuthPanel({
     return (
       <div className="auth-panel">
         <h2>Verify your email</h2>
-        <p className="auth-panel-msg">Enter the 6-digit OTP sent to {otpEmail} to finish logging in.</p>
+        <p className="auth-panel-msg">
+          Enter the 6-digit OTP sent to {otpEmail} to {otpPurpose === "signup" ? "create your account" : "finish logging in"}.
+        </p>
         <form onSubmit={handleVerifyOtp}>
           <div className="form-group">
             <label>OTP</label>
@@ -169,7 +179,7 @@ export default function AuthPanel({
             type="submit"
             disabled={loading || otpValue.length !== 6}
           >
-            {loading ? "Verifying…" : "Verify & Login"}
+            {loading ? "Verifying…" : otpPurpose === "signup" ? "Verify & Create account" : "Verify & Login"}
           </button>
         </form>
         <div className="auth-panel-otp-actions">
@@ -177,7 +187,7 @@ export default function AuthPanel({
             {resending ? "Resending…" : "Resend OTP"}
           </button>
           <button type="button" className="auth-panel-link" onClick={backToLogin} disabled={loading}>
-            Back to login
+            {otpPurpose === "signup" ? "Back to sign up" : "Back to login"}
           </button>
         </div>
         {info ? <p className="auth-panel-info">{info}</p> : null}
@@ -266,6 +276,7 @@ export default function AuthPanel({
           <button className="btn btn-accent" style={{ width: "100%" }} type="submit" disabled={loading}>
             {loading ? "Please wait…" : "Create account"}
           </button>
+          <p className="auth-panel-msg" style={{ marginTop: 10, fontSize: 13 }}>We&apos;ll email a one-time code to verify your email.</p>
         </form>
       )}
 

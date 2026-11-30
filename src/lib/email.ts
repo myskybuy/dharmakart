@@ -130,6 +130,27 @@ export async function sendLoginOtpEmail(user: { name: string; email: string }, o
   });
 }
 
+export async function sendSignupOtpEmail(user: { name: string; email: string }, otp: string) {
+  if (!transporter) return;
+
+  const info = await transporter.sendMail({
+    from: `"DharmaKart" <${EMAIL_USER}>`,
+    replyTo: EMAIL_USER,
+    to: user.email,
+    subject: "Your DharmaKart signup OTP",
+    text: `Hi ${user.name}, your DharmaKart signup OTP is ${otp}. It is valid for 10 minutes. If you didn't try to create an account, you can ignore this email.`,
+    html: `
+      <div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;">
+        <h2 style="color:#0d5c53;">Verify your email</h2>
+        <p>Hi ${user.name}, use the OTP below to verify your email and create your DharmaKart account.</p>
+        <p style="font-size:32px;font-weight:800;letter-spacing:6px;margin:20px 0;">${otp}</p>
+        <p>This OTP is valid for 10 minutes. If you didn't try to create an account, you can safely ignore this email.</p>
+      </div>
+    `,
+  });
+  console.log("[email] Signup OTP sent:", { to: user.email, messageId: info.messageId, accepted: info.accepted, rejected: info.rejected });
+}
+
 export async function sendWelcomeEmail(user: { name: string; email: string }) {
   if (!transporter) return;
 
